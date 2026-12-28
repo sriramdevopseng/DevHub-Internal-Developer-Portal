@@ -1,0 +1,71 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+
+const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), "devhub-test-"));
+process.env.DEVHUB_DATA_FILE = path.join(tempDir, "services.json");
+const { app } = await import("../index.js");
+const server = app.listen(0);
+const baseUrl = await new Promise(resolve => server.once("listening", () => {
+  resolve(`http://127.0.0.1:${server.address().port}`);
+}));
+
+test("health endpoint reports the API as available", async () => {
+  const response = await fetch(`${baseUrl}/api/health`);
+  const body = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(body.status, "ok");
+  assert.equal(body.service, "devhub-api");
+});
+
+test("service catalog supports list, create, validation and delete", async () => {
+  const initial = await fetch(`${baseUrl}/api/services`);
+  assert.equal(initial.status, 200);
+  assert.deepEqual(await initial.json(), []);
+
+  const invalid = await fetch(`${baseUrl}/api/services`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ name: "Missing fields" })
+  });
+  assert.equal(invalid.status, 400);
+
+  const created = await fetch(`${baseUrl}/api/services`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      name: "Orders API",
+      owner: "Platform Team",
+      repo: "https://github.com/example/orders-api",
+      language: "Node.js",
+      environment: "Development"
+    })
+  });
+  assert.equal(created.status, 201);
+  const service = await created.json();
+  assert.equal(service.name, "Orders API");
+  assert.ok(service.id);
+
+  const listed = await fetch(`${baseUrl}/api/services`);
+  assert.equal((await listed.json()).length, 1);
+
+  const deleted = await fetch(`${baseUrl}/api/services/${service.id}`, { method: "DELETE" });
+  assert.equal(deleted.status, 204);
+
+  const missing = await fetch(`${baseUrl}/api/services/${service.id}`, { method: "DELETE" });
+  assert.equal(missing.status, 404);
+});
+
+test("deployment endpoint returns the documented demo feed", async () => {
+  const response = await fetch(`${baseUrl}/api/deployments`);
+  const body = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(body.length, 3);
+});
+
+test.after(async () => {
+  await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
+  await fs.rm(tempDir, { recursive: true, force: true });
+});
