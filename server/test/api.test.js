@@ -65,6 +65,7 @@ test("service catalog supports list, create, validation, update and delete", asy
       name: "Orders Platform API",
       owner: "Platform Engineering",
       repo: "https://github.com/example/orders-platform",
+      healthUrl: baseUrl + "/api/health",
       language: "TypeScript",
       environment: "Staging",
       description: "Updated service description"
