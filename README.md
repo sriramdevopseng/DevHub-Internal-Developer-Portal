@@ -47,6 +47,7 @@ package.json
 ## Current functionality
 - Dashboard overview
 - Searchable service catalog and environment filter
+- Export the complete service catalog to Excel-compatible CSV
 - Add, edit and delete services
 - Service ownership, repository, technology, environment and status metadata
 - API health endpoint
@@ -64,3 +65,5 @@ This is a portfolio starter and uses sample services/deployment records. A servi
 - `PUT /api/services/:id`
 - `DELETE /api/services/:id`
 - `GET /api/deployments`
+
+Use the **Export CSV** action in the dashboard to download the current service catalog. The export includes service metadata and is generated in the browser; it does not upload data to a third party.
