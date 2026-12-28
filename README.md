@@ -67,3 +67,15 @@ This is a portfolio starter and uses sample services/deployment records. The cat
 - `GET /api/deployments`\n- `GET /api/services/:id/health`
 
 Use the **Export CSV** action in the dashboard to download the current service catalog. The export includes service metadata and is generated in the browser; it does not upload data to a third party.
+
+## Optional free hosted demo (Vercel + Render)
+
+The repository includes a Render Blueprint at the root and Vercel SPA routing in `client/vercel.json`.
+
+1. In Render, choose **New → Blueprint**, connect this repository and deploy the `render.yaml` blueprint. Copy the resulting API URL (for example, `https://devhub-api.onrender.com`).
+2. In Vercel, import this repository and set the project **Root Directory** to `client`.
+3. In Vercel project environment variables, add `VITE_API_URL` with the exact Render API URL (no trailing slash), then deploy or redeploy.
+4. Verify the API by opening `<your-render-url>/api/health`. It should return JSON with `"status":"ok"`.
+5. Open the Vercel deployment URL and confirm the header reports **API Connected**. Add a test service, edit it, refresh, and delete it to verify the round trip.
+
+**Hosting limitation:** Render's free web services may sleep when idle, and this starter stores catalog data in a local JSON file. Data can be lost when the instance restarts or redeploys. This hosted setup is suitable for a portfolio demo, not production or durable multi-user use. The sample deployment feed is illustrative, not connected to a real CI/CD system.
