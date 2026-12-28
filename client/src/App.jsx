@@ -76,11 +76,11 @@ function App() {
     const columns = ["name", "description", "owner", "repo", "language", "environment", "status", "tier"];
     const escapeCell = value => {
       let text = String(value ?? "");
-      if (/^[=+@\\-]/.test(text)) text = "'" + text;
+      if (/^[=+@-]/.test(text)) text = "'" + text;
       return '"' + text.replace(/"/g, '""') + '"';
     };
-    const csv = [columns.join(","), ...services.map(service => columns.map(key => escapeCell(service[key])).join(","))].join("\\r\\n");
-    const blob = new Blob(["\\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+    const csv = [columns.join(","), ...services.map(service => columns.map(key => escapeCell(service[key])).join(","))].join("\r\n");
+    const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
