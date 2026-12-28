@@ -26,6 +26,17 @@ async function writeServices(services) {
   await fs.mkdir(path.dirname(DATA_FILE), { recursive: true });
   await fs.writeFile(DATA_FILE, JSON.stringify(services, null, 2) + "\n");
 }
+function validServiceInput(body) {
+  const { name, owner, repo } = body ?? {};
+  if (![name, owner, repo].every(v => typeof v === "string" && v.trim())) {
+    return { error: "Name, owner and repository URL are required." };
+  }
+  try {
+    const parsed = new URL(repo);
+    if (!["http:", "https:"].includes(parsed.protocol)) return { error: "Repository URL must use HTTP or HTTPS." };
+  } catch { return { error: "Repository must be a valid URL." }; }
+  return null;
+}
 
 const deployments = [
   { id: "dep-1042", service: "Customer Web App", version: "v1.8.2", environment: "Production", status: "Successful", ago: "Today · 10:42" },
@@ -39,13 +50,9 @@ app.get("/api/services", async (_req, res, next) => {
 });
 app.post("/api/services", async (req, res, next) => {
   try {
-    const { name, description, owner, repo, language, environment, tier } = req.body ?? {};
-    if (![name, owner, repo].every(v => typeof v === "string" && v.trim())) {
-      return res.status(400).json({ error: "Name, owner and repository URL are required." });
-    }
-    let parsed;
-    try { parsed = new URL(repo); } catch { return res.status(400).json({ error: "Repository must be a valid URL." }); }
-    if (!["http:", "https:"].includes(parsed.protocol)) return res.status(400).json({ error: "Repository URL must use HTTP or HTTPS." });
+    const invalid = validServiceInput(req.body);
+    if (invalid) return res.status(400).json(invalid);
+    const { name, description, owner, repo, language, environment, tier } = req.body;
     const services = await readServices();
     const service = {
       id: crypto.randomUUID(),
@@ -61,6 +68,30 @@ app.post("/api/services", async (req, res, next) => {
     services.unshift(service);
     await writeServices(services);
     res.status(201).json(service);
+  } catch (e) { next(e); }
+});
+app.put("/api/services/:id", async (req, res, next) => {
+  try {
+    const invalid = validServiceInput(req.body);
+    if (invalid) return res.status(400).json(invalid);
+    const services = await readServices();
+    const index = services.findIndex(s => s.id === req.params.id);
+    if (index === -1) return res.status(404).json({ error: "Service not found." });
+    const current = services[index];
+    const { name, description, owner, repo, language, environment, tier } = req.body;
+    const updated = {
+      ...current,
+      name: name.trim(),
+      description: String(description ?? "").trim(),
+      owner: owner.trim(),
+      repo: repo.trim(),
+      language: String(language ?? "Not specified").trim(),
+      environment: String(environment ?? "Development").trim(),
+      tier: String(tier ?? current.tier ?? "Tier 3").trim()
+    };
+    services[index] = updated;
+    await writeServices(services);
+    res.json(updated);
   } catch (e) { next(e); }
 });
 app.delete("/api/services/:id", async (req, res, next) => {
