@@ -20,7 +20,7 @@ test("health endpoint reports the API as available", async () => {
   assert.equal(body.service, "devhub-api");
 });
 
-test("service catalog supports list, create, validation and delete", async () => {
+test("service catalog supports list, create, validation, update and delete", async () => {
   const initial = await fetch(`${baseUrl}/api/services`);
   assert.equal(initial.status, 200);
   assert.deepEqual(await initial.json(), []);
@@ -50,6 +50,35 @@ test("service catalog supports list, create, validation and delete", async () =>
 
   const listed = await fetch(`${baseUrl}/api/services`);
   assert.equal((await listed.json()).length, 1);
+
+  const updated = await fetch(`${baseUrl}/api/services/${service.id}`, {
+    method: "PUT",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      name: "Orders Platform API",
+      owner: "Platform Engineering",
+      repo: "https://github.com/example/orders-platform",
+      language: "TypeScript",
+      environment: "Staging",
+      description: "Updated service description"
+    })
+  });
+  assert.equal(updated.status, 200);
+  const updatedService = await updated.json();
+  assert.equal(updatedService.id, service.id);
+  assert.equal(updatedService.name, "Orders Platform API");
+  assert.equal(updatedService.environment, "Staging");
+
+  const missingUpdate = await fetch(`${baseUrl}/api/services/not-real`, {
+    method: "PUT",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      name: "Missing",
+      owner: "Team",
+      repo: "https://github.com/example/missing"
+    })
+  });
+  assert.equal(missingUpdate.status, 404);
 
   const deleted = await fetch(`${baseUrl}/api/services/${service.id}`, { method: "DELETE" });
   assert.equal(deleted.status, 204);
