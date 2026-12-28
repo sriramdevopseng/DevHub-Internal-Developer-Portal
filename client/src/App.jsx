@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Activity, Boxes, BookOpen, ChevronRight, CircleHelp, Command, ExternalLink, GitBranch, LayoutDashboard, Plus, Search, Server, ShieldCheck, Trash2, X, Zap } from "lucide-react";
+import { Activity, Boxes, BookOpen, ChevronRight, CircleHelp, Command, ExternalLink, GitBranch, LayoutDashboard, Pencil, Plus, Search, Server, ShieldCheck, Trash2, X, Zap } from "lucide-react";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:4000";
 const initialForm = { name: "", description: "", owner: "", repo: "", language: "Node.js", environment: "Development", tier: "Tier 3" };
@@ -10,6 +10,7 @@ function App() {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("All services");
   const [showForm, setShowForm] = useState(false);
+  const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(initialForm);
   const [busy, setBusy] = useState(false);
   const [apiState, setApiState] = useState("Checking");
@@ -31,13 +32,34 @@ function App() {
     return text.includes(query.toLowerCase()) && (filter === "All services" || s.environment === filter);
   }), [services, query, filter]);
 
+  function openCreateForm() {
+    setEditingId(null); setForm(initialForm); setShowForm(true);
+  }
+  function openEditForm(service) {
+    setEditingId(service.id);
+    setForm({
+      name: service.name || "", description: service.description || "",
+      owner: service.owner || "", repo: service.repo || "",
+      language: service.language || "Node.js",
+      environment: service.environment || "Development",
+      tier: service.tier || "Tier 3"
+    });
+    setShowForm(true);
+  }
   async function addService(e) {
     e.preventDefault(); setBusy(true);
     try {
-      const res = await fetch(API + "/api/services", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(form) });
-      const body = await res.json();
-      if (!res.ok) throw new Error(body.error || "Could not add service");
-      setServices(current => [body, ...current]); setForm(initialForm); setShowForm(false);
+      const url = API + "/api/services" + (editingId ? "/" + encodeURIComponent(editingId) : "");
+      const res = await fetch(url, {
+        method: editingId ? "PUT" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(form)
+      });
+      const body = res.status === 204 ? null : await res.json();
+      if (!res.ok) throw new Error(body?.error || "Could not save service");
+      if (editingId) setServices(current => current.map(s => s.id === editingId ? body : s));
+      else setServices(current => [body, ...current]);
+      setForm(initialForm); setEditingId(null); setShowForm(false);
     } catch (err) { alert(err.message + ". Check that the API is running."); }
     finally { setBusy(false); }
   }
@@ -65,7 +87,7 @@ function App() {
     <main className="main">
       <header className="topbar"><div className="crumb">Workspace <ChevronRight size={14}/> <b>Overview</b></div><div className="top-actions"><span className={"api-pill " + (apiState === "Connected" ? "good" : "bad")}><i/> API {apiState}</span><button className="icon-btn" title="Refresh" onClick={load}><Activity size={17}/></button><div className="avatar small">SD</div></div></header>
       <section className="content">
-        <div className="welcome"><div><div className="eyebrow"><Zap size={13}/> DEVELOPER EXPERIENCE PLATFORM</div><h1>Your engineering home.</h1><p>A single place to discover services, follow deployments and find what your team needs.</p></div><button className="primary" onClick={() => setShowForm(true)}><Plus size={17}/> Register a service</button></div>
+        <div className="welcome"><div><div className="eyebrow"><Zap size={13}/> DEVELOPER EXPERIENCE PLATFORM</div><h1>Your engineering home.</h1><p>A single place to discover services, follow deployments and find what your team needs.</p></div><button className="primary" onClick={openCreateForm}><Plus size={17}/> Register a service</button></div>
         <div className="stats">
           <div className="stat-card"><div className="stat-top"><span>REGISTERED SERVICES</span><Boxes size={17}/></div><strong>{services.length.toString().padStart(2,"0")}</strong><small>Services in your catalog</small></div>
           <div className="stat-card"><div className="stat-top"><span>HEALTHY SERVICES</span><Activity size={17}/></div><strong>{healthy.toString().padStart(2,"0")}</strong><small>Based on catalog status metadata</small></div>
@@ -73,10 +95,10 @@ function App() {
           <div className="stat-card"><div className="stat-top"><span>API STATUS</span><Server size={17}/></div><strong className="status-word">{apiState}</strong><small>Local backend connection</small></div>
         </div>
         <section className="panel" id="catalog">
-          <div className="panel-heading"><div><h2>Service catalog</h2><p>Discover and manage your team's software services.</p></div><button className="secondary" onClick={() => setShowForm(true)}><Plus size={15}/> Add service</button></div>
+          <div className="panel-heading"><div><h2>Service catalog</h2><p>Discover and manage your team's software services.</p></div><button className="secondary" onClick={openCreateForm}><Plus size={15}/> Add service</button></div>
           <div className="toolbar"><div className="search"><Search size={16}/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search services, owners, technologies..."/></div><select value={filter} onChange={e => setFilter(e.target.value)}><option>All services</option><option>Production</option><option>Staging</option><option>Development</option></select></div>
           <div className="table-wrap"><table><thead><tr><th>SERVICE</th><th>OWNER</th><th>TECHNOLOGY</th><th>ENVIRONMENT</th><th>STATUS</th><th></th></tr></thead><tbody>
-            {visible.map(s => <tr key={s.id}><td><div className="service-name"><div className="service-icon"><Boxes size={17}/></div><div><b>{s.name}</b><small>{s.description || s.tier}</small></div></div></td><td>{s.owner}</td><td><span className="tech">{s.language}</span></td><td>{s.environment}</td><td><span className={"status " + s.status.toLowerCase()}><i/>{s.status}</span></td><td><div className="row-actions"><a href={s.repo} target="_blank" rel="noreferrer" title="Open repository"><ExternalLink size={15}/></a><button onClick={() => removeService(s.id)} title="Remove service"><Trash2 size={15}/></button></div></td></tr>)}
+            {visible.map(s => <tr key={s.id}><td><div className="service-name"><div className="service-icon"><Boxes size={17}/></div><div><b>{s.name}</b><small>{s.description || s.tier}</small></div></div></td><td>{s.owner}</td><td><span className="tech">{s.language}</span></td><td>{s.environment}</td><td><span className={"status " + s.status.toLowerCase()}><i/>{s.status}</span></td><td><div className="row-actions"><a href={s.repo} target="_blank" rel="noreferrer" title="Open repository"><ExternalLink size={15}/></a><button onClick={() => openEditForm(s)} title="Edit service"><Pencil size={15}/></button><button onClick={() => removeService(s.id)} title="Remove service"><Trash2 size={15}/></button></div></td></tr>)}
             {visible.length === 0 && <tr><td colSpan="6" className="empty">No matching services. Try another search or register a service.</td></tr>}
           </tbody></table></div>
           <div className="panel-footer">Showing {visible.length} of {services.length} registered services <span>Catalog data stored by the local API</span></div>
@@ -88,7 +110,7 @@ function App() {
         <footer>DEVHUB · INTERNAL DEVELOPER PORTAL <span>Built for developer self-service · Zero-cost local edition</span></footer>
       </section>
     </main>
-    {showForm && <div className="modal-backdrop" onMouseDown={e => e.target === e.currentTarget && setShowForm(false)}><form className="modal" onSubmit={addService}><div className="modal-head"><div><div className="eyebrow">SERVICE CATALOG</div><h2>Register a service</h2></div><button type="button" className="icon-btn" onClick={() => setShowForm(false)}><X size={18}/></button></div><label>Service name *<input required value={form.name} onChange={e => setForm({...form,name:e.target.value})} placeholder="e.g. Orders API"/></label><label>Description<input value={form.description} onChange={e => setForm({...form,description:e.target.value})} placeholder="What does this service do?"/></label><label>Owning team *<input required value={form.owner} onChange={e => setForm({...form,owner:e.target.value})} placeholder="e.g. Platform Engineering"/></label><label>Repository URL *<input required type="url" value={form.repo} onChange={e => setForm({...form,repo:e.target.value})} placeholder="https://github.com/org/repository"/></label><div className="form-row"><label>Technology<select value={form.language} onChange={e => setForm({...form,language:e.target.value})}><option>Node.js</option><option>Python</option><option>Java</option><option>Go</option><option>TypeScript</option><option>Other</option></select></label><label>Environment<select value={form.environment} onChange={e => setForm({...form,environment:e.target.value})}><option>Development</option><option>Staging</option><option>Production</option></select></label></div><div className="modal-actions"><button type="button" className="secondary" onClick={() => setShowForm(false)}>Cancel</button><button className="primary" disabled={busy}>{busy ? "Saving..." : "Register service"}</button></div></form></div>}
+    {showForm && <div className="modal-backdrop" onMouseDown={e => e.target === e.currentTarget && setShowForm(false)}><form className="modal" onSubmit={addService}><div className="modal-head"><div><div className="eyebrow">SERVICE CATALOG</div><h2>{editingId ? "Edit service" : "Register a service"}</h2></div><button type="button" className="icon-btn" onClick={() => { setShowForm(false); setEditingId(null); }}><X size={18}/></button></div><label>Service name *<input required value={form.name} onChange={e => setForm({...form,name:e.target.value})} placeholder="e.g. Orders API"/></label><label>Description<input value={form.description} onChange={e => setForm({...form,description:e.target.value})} placeholder="What does this service do?"/></label><label>Owning team *<input required value={form.owner} onChange={e => setForm({...form,owner:e.target.value})} placeholder="e.g. Platform Engineering"/></label><label>Repository URL *<input required type="url" value={form.repo} onChange={e => setForm({...form,repo:e.target.value})} placeholder="https://github.com/org/repository"/></label><div className="form-row"><label>Technology<select value={form.language} onChange={e => setForm({...form,language:e.target.value})}><option>Node.js</option><option>Python</option><option>Java</option><option>Go</option><option>TypeScript</option><option>Other</option></select></label><label>Environment<select value={form.environment} onChange={e => setForm({...form,environment:e.target.value})}><option>Development</option><option>Staging</option><option>Production</option></select></label></div><div className="modal-actions"><button type="button" className="secondary" onClick={() => { setShowForm(false); setEditingId(null); }}>Cancel</button><button className="primary" disabled={busy}>{busy ? "Saving..." : editingId ? "Save changes" : "Register service"}</button></div></form></div>}
   </div>;
 }
 export default App;
