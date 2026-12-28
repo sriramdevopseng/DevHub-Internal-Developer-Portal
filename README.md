@@ -49,7 +49,7 @@ package.json
 - Searchable service catalog and environment filter
 - Export the complete service catalog to Excel-compatible CSV
 - Add, edit and delete services
-- Service ownership, repository, technology, environment and status metadata\n- Optional live HTTP health checks with response status and latency
+- Service ownership, repository, technology, environment and status metadata\n- Optional live HTTP health checks with response status and latency\n- Run checks individually or check all configured services from the dashboard
 - API health endpoint
 - Deployment activity feed (sample records)
 - Automated API endpoint tests
