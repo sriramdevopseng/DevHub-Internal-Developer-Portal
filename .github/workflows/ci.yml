@@ -1,0 +1,28 @@
+name: DevHub CI
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install API dependencies
+        run: npm install
+        working-directory: server
+      - name: Install frontend dependencies
+        run: npm install
+        working-directory: client
+      - name: Build frontend
+        run: npm run build
+        working-directory: client
+      - name: Check API syntax
+        run: node --check index.js
+        working-directory: server
