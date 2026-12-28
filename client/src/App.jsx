@@ -74,7 +74,35 @@ function App() {
     } catch (err) { alert(err.message); }
   }
 
-  async function checkServiceHealth(service) {\n    setCheckingId(service.id);\n    try {\n      const response = await fetch(API + "/api/services/" + encodeURIComponent(service.id) + "/health");\n      const result = await response.json();\n      if (!response.ok) throw new Error(result.error || "Health check failed");\n      setHealthChecks(current => ({ ...current, [service.id]: result }));\n    } catch (error) { alert(error.message); }\n    finally { setCheckingId(null); }\n  }\n\n  function exportCatalog() {
+  async function checkServiceHealth(service) {
+    setCheckingId(service.id);
+    try {
+      const response = await fetch(API + "/api/services/" + encodeURIComponent(service.id) + "/health");
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Health check failed");
+      setHealthChecks(current => ({ ...current, [service.id]: result }));
+    } catch (error) { alert(error.message); }
+    finally { setCheckingId(null); }
+  }
+
+  async function checkAllHealth() {
+    const configured = services.filter(service => service.healthUrl);
+    if (!configured.length) return;
+    setCheckingId("all");
+    const results = await Promise.all(configured.map(async service => {
+      try {
+        const response = await fetch(API + "/api/services/" + encodeURIComponent(service.id) + "/health");
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Health check failed");
+        return [service.id, result];
+      } catch (error) {
+        return [service.id, { status: "Unhealthy", error: error.message, checkedAt: new Date().toISOString() }];
+      }
+    }));
+    setHealthChecks(current => ({ ...current, ...Object.fromEntries(results) }));
+    setCheckingId(null);
+  }
+\n  function exportCatalog() {
     const columns = ["name", "description", "owner", "repo", "language", "environment", "status", "tier"];
     const escapeCell = value => {
       let text = String(value ?? "");
@@ -111,12 +139,12 @@ function App() {
         <div className="welcome"><div><div className="eyebrow"><Zap size={13}/> DEVELOPER EXPERIENCE PLATFORM</div><h1>Your engineering home.</h1><p>A single place to discover services, follow deployments and find what your team needs.</p></div><button className="primary" onClick={openCreateForm}><Plus size={17}/> Register a service</button></div>
         <div className="stats">
           <div className="stat-card"><div className="stat-top"><span>REGISTERED SERVICES</span><Boxes size={17}/></div><strong>{services.length.toString().padStart(2,"0")}</strong><small>Services in your catalog</small></div>
-          <div className="stat-card"><div className="stat-top"><span>HEALTHY SERVICES</span><Activity size={17}/></div><strong>{healthy.toString().padStart(2,"0")}</strong><small>Based on catalog status metadata</small></div>
+          <div className="stat-card"><div className="stat-top"><span>HEALTHY SERVICES</span><Activity size={17}/></div><strong>{healthy.toString().padStart(2,"0")}</strong><small>{Object.values(healthChecks).filter(item => item.status === "Healthy").length} live checks healthy</small></div>
           <div className="stat-card"><div className="stat-top"><span>DEPLOYMENTS</span><GitBranch size={17}/></div><strong>{deployments.length.toString().padStart(2,"0")}</strong><small>Sample activity records</small></div>
           <div className="stat-card"><div className="stat-top"><span>API STATUS</span><Server size={17}/></div><strong className="status-word">{apiState}</strong><small>Local backend connection</small></div>
         </div>
         <section className="panel" id="catalog">
-          <div className="panel-heading"><div><h2>Service catalog</h2><p>Discover and manage your team's software services.</p></div><div className="panel-actions"><button className="secondary" onClick={exportCatalog} disabled={services.length === 0}><Download size={15}/> Export CSV</button><button className="secondary" onClick={openCreateForm}><Plus size={15}/> Add service</button></div></div>
+          <div className="panel-heading"><div><h2>Service catalog</h2><p>Discover and manage your team's software services.</p></div><div className="panel-actions"><button className="secondary" onClick={checkAllHealth} disabled={!services.some(service => service.healthUrl) || checkingId === "all"}><Activity size={15}/>{checkingId === "all" ? "Checking..." : "Check all"}</button><button className="secondary" onClick={exportCatalog} disabled={services.length === 0}><Download size={15}/> Export CSV</button><button className="secondary" onClick={openCreateForm}><Plus size={15}/> Add service</button></div></div>
           <div className="toolbar"><div className="search"><Search size={16}/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search services, owners, technologies..."/></div><select value={filter} onChange={e => setFilter(e.target.value)}><option>All services</option><option>Production</option><option>Staging</option><option>Development</option></select></div>
           <div className="table-wrap"><table><thead><tr><th>SERVICE</th><th>OWNER</th><th>TECHNOLOGY</th><th>ENVIRONMENT</th><th>STATUS</th><th>LIVE CHECK</th><th></th></tr></thead><tbody>
             {visible.map(s => <tr key={s.id}><td><div className="service-name"><div className="service-icon"><Boxes size={17}/></div><div><b>{s.name}</b><small>{s.description || s.tier}</small></div></div></td><td>{s.owner}</td><td><span className="tech">{s.language}</span></td><td>{s.environment}</td><td><span className={"status " + s.status.toLowerCase()}><i/>{s.status}</span></td><td>{healthChecks[s.id] ? <span className={"status " + (healthChecks[s.id].status === "Healthy" ? "healthy" : "degraded")}><i/>{healthChecks[s.id].status} · {healthChecks[s.id].responseTimeMs}ms</span> : <span className="muted-check">{s.healthUrl ? "Not checked" : "URL not set"}</span>}</td><td><div className="row-actions"><button disabled={!s.healthUrl || checkingId === s.id} onClick={() => checkServiceHealth(s)} title="Run live health check">{checkingId === s.id ? "…" : "Check"}</button><a href={s.repo} target="_blank" rel="noreferrer" title="Open repository"><ExternalLink size={15}/></a><button onClick={() => openEditForm(s)} title="Edit service"><Pencil size={15}/></button><button onClick={() => removeService(s.id)} title="Remove service"><Trash2 size={15}/></button></div></td></tr>)}
