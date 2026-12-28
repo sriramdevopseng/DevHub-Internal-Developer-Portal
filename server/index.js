@@ -92,9 +92,9 @@ app.put("/api/services/:id", async (req, res, next) => {
       description: String(description ?? "").trim(),
       owner: owner.trim(),
       repo: repo.trim(),
-      healthUrl: String(healthUrl ?? "").trim(),
-      language: String(language ?? "Not specified").trim(),
-      environment: String(environment ?? "Development").trim(),
+      healthUrl: healthUrl === undefined ? current.healthUrl ?? "" : String(healthUrl ?? "").trim(),
+      language: String(language ?? current.language ?? "Not specified").trim(),
+      environment: String(environment ?? current.environment ?? "Development").trim(),
       tier: String(tier ?? current.tier ?? "Tier 3").trim()
     };
     services[index] = updated;
