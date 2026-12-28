@@ -38,7 +38,8 @@ test("service catalog supports list, create, validation, update and delete", asy
     body: JSON.stringify({
       name: "Orders API",
       owner: "Platform Team",
-      repo: "https://github.com/example/orders-api",\n      healthUrl: baseUrl + "/api/health",
+      repo: "https://github.com/example/orders-api",
+      healthUrl: baseUrl + "/api/health",
       language: "Node.js",
       environment: "Development"
     })
@@ -48,7 +49,13 @@ test("service catalog supports list, create, validation, update and delete", asy
   assert.equal(service.name, "Orders API");
   assert.ok(service.id);
 
-  const liveCheck = await fetch(`${baseUrl}/api/services/${service.id}/health`);\n  const liveResult = await liveCheck.json();\n  assert.equal(liveCheck.status, 200);\n  assert.equal(liveResult.status, "Healthy");\n  assert.equal(liveResult.statusCode, 200);\n\n  const listed = await fetch(`${baseUrl}/api/services`);
+  const liveCheck = await fetch(`${baseUrl}/api/services/${service.id}/health`);
+  const liveResult = await liveCheck.json();
+  assert.equal(liveCheck.status, 200);
+  assert.equal(liveResult.status, "Healthy");
+  assert.equal(liveResult.statusCode, 200);
+
+  const listed = await fetch(`${baseUrl}/api/services`);
   assert.equal((await listed.json()).length, 1);
 
   const updated = await fetch(`${baseUrl}/api/services/${service.id}`, {
@@ -67,7 +74,8 @@ test("service catalog supports list, create, validation, update and delete", asy
   const updatedService = await updated.json();
   assert.equal(updatedService.id, service.id);
   assert.equal(updatedService.name, "Orders Platform API");
-  assert.equal(updatedService.environment, "Staging");\n  assert.equal(updatedService.healthUrl, baseUrl + "/api/health");
+  assert.equal(updatedService.environment, "Staging");
+  assert.equal(updatedService.healthUrl, baseUrl + "/api/health");
 
   const missingUpdate = await fetch(`${baseUrl}/api/services/not-real`, {
     method: "PUT",
@@ -80,7 +88,10 @@ test("service catalog supports list, create, validation, update and delete", asy
   });
   assert.equal(missingUpdate.status, 404);
 
-  const missingHealth = await fetch(`${baseUrl}/api/services/not-real/health`);\n  assert.equal(missingHealth.status, 404);\n\n  const deleted = await fetch(`${baseUrl}/api/services/${service.id}`, { method: "DELETE" });
+  const missingHealth = await fetch(`${baseUrl}/api/services/not-real/health`);
+  assert.equal(missingHealth.status, 404);
+
+  const deleted = await fetch(`${baseUrl}/api/services/${service.id}`, { method: "DELETE" });
   assert.equal(deleted.status, 204);
 
   const missing = await fetch(`${baseUrl}/api/services/${service.id}`, { method: "DELETE" });
