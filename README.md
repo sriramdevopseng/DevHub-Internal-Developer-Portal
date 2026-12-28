@@ -47,7 +47,7 @@ package.json
 ## Current functionality
 - Dashboard overview
 - Searchable service catalog and environment filter
-- Add and delete services
+- Add, edit and delete services
 - Service ownership, repository, technology, environment and status metadata
 - API health endpoint
 - Deployment activity feed (sample records)
@@ -61,5 +61,6 @@ This is a portfolio starter and uses sample services/deployment records. A servi
 - `GET /api/health`
 - `GET /api/services`
 - `POST /api/services`
+- `PUT /api/services/:id`
 - `DELETE /api/services/:id`
 - `GET /api/deployments`
