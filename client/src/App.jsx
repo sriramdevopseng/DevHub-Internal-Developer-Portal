@@ -102,7 +102,8 @@ function App() {
     setHealthChecks(current => ({ ...current, ...Object.fromEntries(results) }));
     setCheckingId(null);
   }
-\n  function exportCatalog() {
+
+  function exportCatalog() {
     const columns = ["name", "description", "owner", "repo", "language", "environment", "status", "tier"];
     const escapeCell = value => {
       let text = String(value ?? "");
