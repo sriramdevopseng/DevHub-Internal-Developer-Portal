@@ -46,10 +46,10 @@ package.json
 
 ## Current functionality
 - Dashboard overview
-- Searchable service catalog and environment filter
+- Searchable service catalog with environment and service-tier filters
 - Export the complete service catalog to Excel-compatible CSV
 - Add, edit and delete services
-- Service ownership, repository, technology, environment and status metadata\n- Optional live HTTP health checks with response status and latency\n- Run checks individually or check all configured services from the dashboard
+- Service ownership, repository, technology, environment, criticality tier and status metadata\n- Optional live HTTP health checks with response status and latency\n- Run checks individually or check all configured services from the dashboard
 - API health endpoint
 - Deployment activity feed (sample records)
 - Automated API endpoint tests
