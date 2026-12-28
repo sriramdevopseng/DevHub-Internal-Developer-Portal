@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Activity, Boxes, BookOpen, ChevronRight, CircleHelp, Command, ExternalLink, GitBranch, LayoutDashboard, Pencil, Plus, Search, Server, ShieldCheck, Trash2, X, Zap } from "lucide-react";
+import { Activity, Boxes, BookOpen, ChevronRight, CircleHelp, Command, Download, ExternalLink, GitBranch, LayoutDashboard, Pencil, Plus, Search, Server, ShieldCheck, Trash2, X, Zap } from "lucide-react";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:4000";
 const initialForm = { name: "", description: "", owner: "", repo: "", language: "Node.js", environment: "Development", tier: "Tier 3" };
@@ -72,6 +72,25 @@ function App() {
     } catch (err) { alert(err.message); }
   }
 
+  function exportCatalog() {
+    const columns = ["name", "description", "owner", "repo", "language", "environment", "status", "tier"];
+    const escapeCell = value => {
+      let text = String(value ?? "");
+      if (/^[=+@\\-]/.test(text)) text = "'" + text;
+      return '"' + text.replace(/"/g, '""') + '"';
+    };
+    const csv = [columns.join(","), ...services.map(service => columns.map(key => escapeCell(service[key])).join(","))].join("\\r\\n");
+    const blob = new Blob(["\\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "devhub-service-catalog.csv";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  }
+
   const healthy = services.filter(s => s.status === "Healthy").length;
   return <div className="app-shell">
     <aside className="sidebar">
@@ -95,7 +114,7 @@ function App() {
           <div className="stat-card"><div className="stat-top"><span>API STATUS</span><Server size={17}/></div><strong className="status-word">{apiState}</strong><small>Local backend connection</small></div>
         </div>
         <section className="panel" id="catalog">
-          <div className="panel-heading"><div><h2>Service catalog</h2><p>Discover and manage your team's software services.</p></div><button className="secondary" onClick={openCreateForm}><Plus size={15}/> Add service</button></div>
+          <div className="panel-heading"><div><h2>Service catalog</h2><p>Discover and manage your team's software services.</p></div><div className="panel-actions"><button className="secondary" onClick={exportCatalog} disabled={services.length === 0}><Download size={15}/> Export CSV</button><button className="secondary" onClick={openCreateForm}><Plus size={15}/> Add service</button></div></div>
           <div className="toolbar"><div className="search"><Search size={16}/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search services, owners, technologies..."/></div><select value={filter} onChange={e => setFilter(e.target.value)}><option>All services</option><option>Production</option><option>Staging</option><option>Development</option></select></div>
           <div className="table-wrap"><table><thead><tr><th>SERVICE</th><th>OWNER</th><th>TECHNOLOGY</th><th>ENVIRONMENT</th><th>STATUS</th><th></th></tr></thead><tbody>
             {visible.map(s => <tr key={s.id}><td><div className="service-name"><div className="service-icon"><Boxes size={17}/></div><div><b>{s.name}</b><small>{s.description || s.tier}</small></div></div></td><td>{s.owner}</td><td><span className="tech">{s.language}</span></td><td>{s.environment}</td><td><span className={"status " + s.status.toLowerCase()}><i/>{s.status}</span></td><td><div className="row-actions"><a href={s.repo} target="_blank" rel="noreferrer" title="Open repository"><ExternalLink size={15}/></a><button onClick={() => openEditForm(s)} title="Edit service"><Pencil size={15}/></button><button onClick={() => removeService(s.id)} title="Remove service"><Trash2 size={15}/></button></div></td></tr>)}
