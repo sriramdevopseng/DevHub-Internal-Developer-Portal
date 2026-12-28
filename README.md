@@ -49,14 +49,14 @@ package.json
 - Searchable service catalog and environment filter
 - Export the complete service catalog to Excel-compatible CSV
 - Add, edit and delete services
-- Service ownership, repository, technology, environment and status metadata
+- Service ownership, repository, technology, environment and status metadata\n- Optional live HTTP health checks with response status and latency
 - API health endpoint
 - Deployment activity feed (sample records)
 - Automated API endpoint tests
 - GitHub Actions workflow that runs API tests and builds the frontend
 
 ## Important
-This is a portfolio starter and uses sample services/deployment records. A service marked healthy is demo metadata, not a live probe of a real production service. Deployment records are sample data and are not connected to a live CI/CD pipeline. The API health endpoint confirms that the API process responds; it does not check the health of registered services. Future enhancements can add real health probes, authentication/RBAC, database persistence and integrations with CI/CD systems.
+This is a portfolio starter and uses sample services/deployment records. The catalog status field remains demo metadata. A live health check runs only when a trusted health-check URL is configured for that service and the user presses **Check**. The API makes an HTTP GET request with a five-second timeout; configure only endpoints you trust because the API server contacts the supplied URL. Deployment records are sample data and are not connected to a live CI/CD pipeline. The API health endpoint confirms that the API process responds; it does not check the health of registered services. Future enhancements can add real health probes, authentication/RBAC, database persistence and integrations with CI/CD systems.
 
 ## API
 - `GET /api/health`
@@ -64,6 +64,6 @@ This is a portfolio starter and uses sample services/deployment records. A servi
 - `POST /api/services`
 - `PUT /api/services/:id`
 - `DELETE /api/services/:id`
-- `GET /api/deployments`
+- `GET /api/deployments`\n- `GET /api/services/:id/health`
 
 Use the **Export CSV** action in the dashboard to download the current service catalog. The export includes service metadata and is generated in the browser; it does not upload data to a third party.
