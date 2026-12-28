@@ -1,0 +1,6 @@
+[
+  {"id":"svc-web","name":"Customer Web App","description":"Main customer-facing web application.","owner":"Web Platform","repo":"https://github.com/example/customer-web","language":"TypeScript","environment":"Production","status":"Healthy","tier":"Tier 1"},
+  {"id":"svc-api","name":"Identity API","description":"Authentication and identity API service.","owner":"Platform Engineering","repo":"https://github.com/example/identity-api","language":"Node.js","environment":"Production","status":"Healthy","tier":"Tier 1"},
+  {"id":"svc-pay","name":"Billing Worker","description":"Background billing and invoice processing worker.","owner":"Payments Team","repo":"https://github.com/example/billing-worker","language":"Python","environment":"Staging","status":"Degraded","tier":"Tier 2"},
+  {"id":"svc-docs","name":"Developer Docs","description":"Internal engineering documentation site.","owner":"Developer Experience","repo":"https://github.com/example/dev-docs","language":"Markdown","environment":"Development","status":"Healthy","tier":"Tier 3"}
+]
