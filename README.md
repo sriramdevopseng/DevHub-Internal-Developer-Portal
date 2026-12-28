@@ -19,7 +19,7 @@ A zero-cost, self-hostable Internal Developer Portal prototype for discovering s
 ## Run on Windows 10
 1. Install Node.js LTS.
 2. Clone this repository.
-3. In the repository root, run `npm install`.
+3. In the repository root, run `npm run setup` to install the root, API and frontend dependencies.
 4. Run `npm run dev`.
 5. Open the Vite URL shown in the terminal (normally http://localhost:5173).
 
