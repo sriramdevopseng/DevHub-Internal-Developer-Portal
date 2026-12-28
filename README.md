@@ -1,6 +1,6 @@
 # DevHub — Internal Developer Portal
 
-A zero-cost, self-hostable Internal Developer Portal prototype for discovering services, viewing ownership and repository metadata, checking service health, and reviewing deployment records.
+A zero-cost, self-hostable Internal Developer Portal prototype for discovering services, viewing ownership and repository metadata, checking API availability, and reviewing example deployment records.
 
 ## Zero-cost approach
 - Run locally with Node.js and npm.
@@ -12,7 +12,8 @@ A zero-cost, self-hostable Internal Developer Portal prototype for discovering s
 ## Stack
 - React + Vite
 - Node.js + Express
-- JSON file persistence (starter; replace with PostgreSQL/MongoDB later if needed)
+- JSON file persistence (starter; replace with a database for multi-user production use)
+- Node.js built-in test runner
 - Docker Compose
 - GitHub Actions CI
 
@@ -21,14 +22,23 @@ A zero-cost, self-hostable Internal Developer Portal prototype for discovering s
 2. Clone this repository.
 3. In the repository root, run `npm run setup` to install the root, API and frontend dependencies.
 4. Run `npm run dev`.
-5. Open the Vite URL shown in the terminal (normally http://localhost:5173).
+5. Open `http://localhost:5173`.
 
-The API runs on http://localhost:4000. Health endpoint: http://localhost:4000/api/health.
+The API runs on `http://localhost:4000`. Health endpoint: `http://localhost:4000/api/health`.
+
+## Test
+Run the API test suite from the repository root:
+
+```bash
+npm test
+```
+
+The tests cover the health endpoint, service listing, required-field validation, service creation, deletion, and the sample deployment feed. Tests use a temporary JSON file and do not modify the sample catalog.
 
 ## Project structure
 ```
 client/       React frontend
-server/       Express API and local JSON data
+server/       Express API, local JSON data and automated tests
 .github/      GitHub Actions workflow
 docker-compose.yml
 package.json
@@ -36,14 +46,16 @@ package.json
 
 ## Current functionality
 - Dashboard overview
-- Searchable service catalog
+- Searchable service catalog and environment filter
 - Add and delete services
-- Service ownership, team, repository, environment and status metadata
+- Service ownership, repository, technology, environment and status metadata
 - API health endpoint
 - Deployment activity feed (sample records)
+- Automated API endpoint tests
+- GitHub Actions workflow that runs API tests and builds the frontend
 
 ## Important
-This is a portfolio starter and uses sample services/deployment records. A service marked healthy is demo metadata, not a live probe of a real production service. Do not present the sample deployment records as real deployments. Future enhancements can add real health probes, authentication/RBAC, database persistence and integrations with CI/CD systems.
+This is a portfolio starter and uses sample services/deployment records. A service marked healthy is demo metadata, not a live probe of a real production service. Deployment records are sample data and are not connected to a live CI/CD pipeline. The API health endpoint confirms that the API process responds; it does not check the health of registered services. Future enhancements can add real health probes, authentication/RBAC, database persistence and integrations with CI/CD systems.
 
 ## API
 - `GET /api/health`
