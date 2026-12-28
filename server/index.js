@@ -27,7 +27,7 @@ async function writeServices(services) {
   await fs.writeFile(DATA_FILE, JSON.stringify(services, null, 2) + "\n");
 }
 function validServiceInput(body) {
-  const { name, owner, repo } = body ?? {};
+  const { name, owner, repo, healthUrl } = body ?? {};
   if (![name, owner, repo].every(v => typeof v === "string" && v.trim())) {
     return { error: "Name, owner and repository URL are required." };
   }
@@ -35,6 +35,12 @@ function validServiceInput(body) {
     const parsed = new URL(repo);
     if (!["http:", "https:"].includes(parsed.protocol)) return { error: "Repository URL must use HTTP or HTTPS." };
   } catch { return { error: "Repository must be a valid URL." }; }
+  if (healthUrl) {
+    try {
+      const health = new URL(healthUrl);
+      if (!["http:", "https:"].includes(health.protocol)) return { error: "Health URL must use HTTP or HTTPS." };
+    } catch { return { error: "Health URL must be a valid URL." }; }
+  }
   return null;
 }
 
@@ -52,7 +58,7 @@ app.post("/api/services", async (req, res, next) => {
   try {
     const invalid = validServiceInput(req.body);
     if (invalid) return res.status(400).json(invalid);
-    const { name, description, owner, repo, language, environment, tier } = req.body;
+    const { name, description, owner, repo, healthUrl, language, environment, tier } = req.body;
     const services = await readServices();
     const service = {
       id: crypto.randomUUID(),
@@ -60,6 +66,7 @@ app.post("/api/services", async (req, res, next) => {
       description: String(description ?? "").trim(),
       owner: owner.trim(),
       repo: repo.trim(),
+      healthUrl: String(healthUrl ?? "").trim(),
       language: String(language ?? "Not specified").trim(),
       environment: String(environment ?? "Development").trim(),
       status: "Unknown",
@@ -78,13 +85,14 @@ app.put("/api/services/:id", async (req, res, next) => {
     const index = services.findIndex(s => s.id === req.params.id);
     if (index === -1) return res.status(404).json({ error: "Service not found." });
     const current = services[index];
-    const { name, description, owner, repo, language, environment, tier } = req.body;
+    const { name, description, owner, repo, healthUrl, language, environment, tier } = req.body;
     const updated = {
       ...current,
       name: name.trim(),
       description: String(description ?? "").trim(),
       owner: owner.trim(),
       repo: repo.trim(),
+      healthUrl: String(healthUrl ?? "").trim(),
       language: String(language ?? "Not specified").trim(),
       environment: String(environment ?? "Development").trim(),
       tier: String(tier ?? current.tier ?? "Tier 3").trim()
@@ -93,6 +101,37 @@ app.put("/api/services/:id", async (req, res, next) => {
     await writeServices(services);
     res.json(updated);
   } catch (e) { next(e); }
+});
+app.get("/api/services/:id/health", async (req, res, next) => {
+  try {
+    const services = await readServices();
+    const service = services.find(item => item.id === req.params.id);
+    if (!service) return res.status(404).json({ error: "Service not found." });
+    if (!service.healthUrl) return res.status(400).json({ error: "Add a health-check URL to this service first." });
+    const started = Date.now();
+    try {
+      const response = await fetch(service.healthUrl, {
+        method: "GET",
+        signal: AbortSignal.timeout(5000),
+        redirect: "manual",
+        headers: { "user-agent": "DevHub-Health-Check/1.0" }
+      });
+      const result = {
+        status: response.ok ? "Healthy" : "Unhealthy",
+        statusCode: response.status,
+        responseTimeMs: Date.now() - started,
+        checkedAt: new Date().toISOString()
+      };
+      return res.json(result);
+    } catch (error) {
+      return res.json({
+        status: "Unhealthy",
+        error: error.name === "TimeoutError" || error.name === "AbortError" ? "Health check timed out after 5 seconds." : "Endpoint could not be reached.",
+        responseTimeMs: Date.now() - started,
+        checkedAt: new Date().toISOString()
+      });
+    }
+  } catch (error) { next(error); }
 });
 app.delete("/api/services/:id", async (req, res, next) => {
   try {
