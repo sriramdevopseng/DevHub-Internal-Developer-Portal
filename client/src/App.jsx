@@ -9,6 +9,7 @@ function App() {
   const [deployments, setDeployments] = useState([]);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("All services");
+  const [tierFilter, setTierFilter] = useState("All tiers");
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(initialForm);
@@ -30,9 +31,11 @@ function App() {
   useEffect(() => { load(); }, []);
 
   const visible = useMemo(() => services.filter(s => {
-    const text = [s.name, s.description, s.owner, s.language].join(" ").toLowerCase();
-    return text.includes(query.toLowerCase()) && (filter === "All services" || s.environment === filter);
-  }), [services, query, filter]);
+    const text = [s.name, s.description, s.owner, s.language, s.tier].join(" ").toLowerCase();
+    return text.includes(query.toLowerCase()) &&
+      (filter === "All services" || s.environment === filter) &&
+      (tierFilter === "All tiers" || (s.tier || "Tier 3") === tierFilter);
+  }), [services, query, filter, tierFilter]);
 
   function openCreateForm() {
     setEditingId(null); setForm(initialForm); setShowForm(true);
@@ -146,7 +149,7 @@ function App() {
         </div>
         <section className="panel" id="catalog">
           <div className="panel-heading"><div><h2>Service catalog</h2><p>Discover and manage your team's software services.</p></div><div className="panel-actions"><button className="secondary" onClick={checkAllHealth} disabled={!services.some(service => service.healthUrl) || checkingId === "all"}><Activity size={15}/>{checkingId === "all" ? "Checking..." : "Check all"}</button><button className="secondary" onClick={exportCatalog} disabled={services.length === 0}><Download size={15}/> Export CSV</button><button className="secondary" onClick={openCreateForm}><Plus size={15}/> Add service</button></div></div>
-          <div className="toolbar"><div className="search"><Search size={16}/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search services, owners, technologies..."/></div><select value={filter} onChange={e => setFilter(e.target.value)}><option>All services</option><option>Production</option><option>Staging</option><option>Development</option></select></div>
+          <div className="toolbar"><div className="search"><Search size={16}/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search services, owners, technologies..."/></div><select value={filter} onChange={e => setFilter(e.target.value)}><option>All services</option><option>Production</option><option>Staging</option><option>Development</option></select><select aria-label="Filter by service tier" value={tierFilter} onChange={e => setTierFilter(e.target.value)}><option>All tiers</option><option>Tier 1</option><option>Tier 2</option><option>Tier 3</option></select></div>
           <div className="table-wrap"><table><thead><tr><th>SERVICE</th><th>OWNER</th><th>TECHNOLOGY</th><th>ENVIRONMENT</th><th>STATUS</th><th>LIVE CHECK</th><th></th></tr></thead><tbody>
             {visible.map(s => <tr key={s.id}><td><div className="service-name"><div className="service-icon"><Boxes size={17}/></div><div><b>{s.name}</b><small>{s.description || "No description"} · {s.tier || "Tier 3"}</small></div></div></td><td>{s.owner}</td><td><span className="tech">{s.language}</span></td><td>{s.environment}</td><td><span className={"status " + s.status.toLowerCase()}><i/>{s.status}</span></td><td>{healthChecks[s.id] ? <span className={"status " + (healthChecks[s.id].status === "Healthy" ? "healthy" : "degraded")}><i/>{healthChecks[s.id].status} · {healthChecks[s.id].responseTimeMs}ms</span> : <span className="muted-check">{s.healthUrl ? "Not checked" : "URL not set"}</span>}</td><td><div className="row-actions"><button disabled={!s.healthUrl || checkingId === s.id} onClick={() => checkServiceHealth(s)} title="Run live health check">{checkingId === s.id ? "…" : "Check"}</button><a href={s.repo} target="_blank" rel="noreferrer" title="Open repository"><ExternalLink size={15}/></a><button onClick={() => openEditForm(s)} title="Edit service"><Pencil size={15}/></button><button onClick={() => removeService(s.id)} title="Remove service"><Trash2 size={15}/></button></div></td></tr>)}
             {visible.length === 0 && <tr><td colSpan="7" className="empty">No matching services. Try another search or register a service.</td></tr>}
